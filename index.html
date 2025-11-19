@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Vendas - Q1 2025</title>
+    
+    <!-- Tailwind CSS para estilização rápida e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js para os gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Fonte Google (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        
+        /* Estilo dos Cards (Efeito Glass/Power BI) */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            padding: 1.5rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .kpi-card {
+            border-left: 4px solid;
+        }
+        
+        .chart-container {
+            position: relative;
+            flex-grow: 1;
+            min-height: 250px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">Relatório de Vendas Q1 2025</h1>
+                <p class="text-sm text-gray-500">Análise de Performance - Janeiro a Março</p>
+            </div>
+            
+            <!-- Filtros -->
+            <div class="flex gap-3">
+                <select id="regionFilter" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5">
+                    <option value="all">Todas as Regiões</option>
+                    <option value="Norte">Norte</option>
+                    <option value="Centro">Centro</option>
+                    <option value="Lisboa">Lisboa</option>
+                    <option value="Algarve">Algarve</option>
+                </select>
+
+                <select id="sellerFilter" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5">
+                    <option value="all">Todos os Vendedores</option>
+                    <option value="João Silva">João Silva</option>
+                    <option value="Ana Gomes">Ana Gomes</option>
+                    <option value="Pedro Costa">Pedro Costa</option>
+                    <option value="Maria Neves">Maria Neves</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+        <!-- KPI Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- KPI 1 -->
+            <div class="card kpi-card border-blue-500">
+                <p class="text-sm font-medium text-gray-500 uppercase">Vendas Totais (€)</p>
+                <h2 class="text-3xl font-bold text-slate-800 mt-2" id="kpi-total-sales">€ 0,00</h2>
+                <p class="text-xs text-green-600 mt-1 flex items-center">
+                    <span class="mr-1">▲</span> Meta atingida
+                </p>
+            </div>
+            
+            <!-- KPI 2 -->
+            <div class="card kpi-card border-indigo-500">
+                <p class="text-sm font-medium text-gray-500 uppercase">Unidades Vendidas</p>
+                <h2 class="text-3xl font-bold text-slate-800 mt-2" id="kpi-total-units">0</h2>
+                <p class="text-xs text-gray-400 mt-1">Volume acumulado</p>
+            </div>
+
+            <!-- KPI 3 -->
+            <div class="card kpi-card border-teal-500">
+                <p class="text-sm font-medium text-gray-500 uppercase">Ticket Médio</p>
+                <h2 class="text-3xl font-bold text-slate-800 mt-2" id="kpi-avg-ticket">€ 0,00</h2>
+                <p class="text-xs text-gray-400 mt-1">Por transação</p>
+            </div>
+        </div>
+
+        <!-- Charts Grid Row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Evolução Temporal (Maior destaque) -->
+            <div class="card lg:col-span-2">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Evolução Temporal (Jan - Mar)</h3>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Performance por Produto -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Share por Produto</h3>
+                <div class="chart-container">
+                    <canvas id="doughnutChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid Row 2 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Vendas por Região -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Vendas por Região</h3>
+                <div class="chart-container">
+                    <canvas id="barChartRegion"></canvas>
+                </div>
+            </div>
+
+            <!-- Top Vendedores -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Ranking de Vendedores</h3>
+                <div class="chart-container">
+                    <canvas id="barChartSellers"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOVA SECÇÃO: Tabela de Dados Detalhada -->
+        <div class="card mt-6">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4">Detalhe das Transações (Dados do Relatório)</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3">Data</th>
+                            <th class="px-6 py-3">Região</th>
+                            <th class="px-6 py-3">Vendedor</th>
+                            <th class="px-6 py-3">Produto</th>
+                            <th class="px-6 py-3 text-right">Qtd</th>
+                            <th class="px-6 py-3 text-right">Total (€)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-gray-400 text-sm">
+        <p>Gerado por Gemini AI • Dados Fictícios Q1 2025</p>
+    </footer>
+
+    <script>
+        // ---------------------------------------------------------
+        // 1. DADOS (Extraídos do PDF fornecido)
+        // ---------------------------------------------------------
+        const rawData = [
+            { date: '2025-01-02', region: 'Norte', seller: 'João Silva', product: 'Portátil Pro 15"', units: 2, price: 1200, total: 2400 },
+            { date: '2025-01-05', region: 'Lisboa', seller: 'Ana Gomes', product: 'Monitor 27"', units: 5, price: 300, total: 1500 },
+            { date: '2025-01-10', region: 'Algarve', seller: 'Pedro Costa', product: 'Teclado Mecânico', units: 10, price: 150, total: 1500 },
+            { date: '2025-01-15', region: 'Norte', seller: 'João Silva', product: 'Rato Ergonómico', units: 8, price: 80, total: 640 },
+            { date: '2025-01-22', region: 'Centro', seller: 'Maria Neves', product: 'Portátil Pro 13"', units: 3, price: 1000, total: 3000 }, // Corrigido: adicionado 'total:'
+            { date: '2025-02-05', region: 'Lisboa', seller: 'Ana Gomes', product: 'Portátil Pro 15"', units: 1, price: 1200, total: 1200 },
+            { date: '2025-02-12', region: 'Algarve', seller: 'Pedro Costa', product: 'Docking Station', units: 4, price: 200, total: 800 }, 
+            { date: '2025-02-18', region: 'Centro', seller: 'Maria Neves', product: 'Monitor 24"', units: 6, price: 180, total: 1080 },
+            { date: '2025-03-03', region: 'Norte', seller: 'João Silva', product: 'Headset Wireless', units: 7, price: 120, total: 840 },
+            { date: '2025-03-15', region: 'Lisboa', seller: 'Ana Gomes', product: 'Portátil Pro 13"', units: 2, price: 1000, total: 2000 }
+        ];
+
+        // Cores do tema (Estilo Power BI Azul/Profissional)
+        const colors = {
+            primary: '#2563eb',   // Blue 600
+            secondary: '#0ea5e9', // Sky 500
+            accent: '#14b8a6',    // Teal 500
+            dark: '#1e293b',      // Slate 800
+            light: '#e2e8f0',     // Slate 200
+            palette: [
+                '#2563eb', '#0ea5e9', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444'
+            ]
+        };
+
+        // Variáveis Globais para os gráficos
+        let chartLine, chartDoughnut, chartBarRegion, chartBarSeller;
+
+        // ---------------------------------------------------------
+        // 2. FUNÇÕES DE PROCESSAMENTO
+        // ---------------------------------------------------------
+        
+        function filterData() {
+            const regionVal = document.getElementById('regionFilter').value;
+            const sellerVal = document.getElementById('sellerFilter').value;
+
+            return rawData.filter(item => {
+                const matchRegion = regionVal === 'all' || item.region === regionVal;
+                const matchSeller = sellerVal === 'all' || item.seller === sellerVal;
+                return matchRegion && matchSeller;
+            });
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(value);
+        }
+
+        // Agrupadores genéricos
+        function groupBy(data, key, valueKey) {
+            return data.reduce((acc, item) => {
+                acc[item[key]] = (acc[item[key]] || 0) + (item[valueKey] || 0);
+                return acc;
+            }, {});
+        }
+
+        function updateDashboard() {
+            const filteredData = filterData();
+
+            // --- 1. Atualizar KPIs ---
+            const totalSales = filteredData.reduce((sum, item) => sum + item.total, 0);
+            const totalUnits = filteredData.reduce((sum, item) => sum + item.units, 0);
+            const avgTicket = filteredData.length > 0 ? totalSales / filteredData.length : 0;
+
+            document.getElementById('kpi-total-sales').innerText = formatCurrency(totalSales);
+            document.getElementById('kpi-total-units').innerText = totalUnits;
+            document.getElementById('kpi-avg-ticket').innerText = formatCurrency(avgTicket);
+
+            // --- 2. Preparar Dados para Gráficos ---
+
+            // A. Evolução Temporal (Agrupado por Mês)
+            const salesByMonth = { 'Janeiro': 0, 'Fevereiro': 0, 'Março': 0 };
+            filteredData.forEach(item => {
+                const month = new Date(item.date).toLocaleString('pt-PT', { month: 'long' });
+                const monthCap = month.charAt(0).toUpperCase() + month.slice(1);
+                if(salesByMonth[monthCap] !== undefined) salesByMonth[monthCap] += item.total;
+            });
+
+            // B. Por Produto (Top Produtos)
+            const salesByProduct = groupBy(filteredData, 'product', 'total');
+            
+            // C. Por Região
+            const salesByRegion = groupBy(filteredData, 'region', 'total');
+
+            // D. Top Vendedores (Ranking)
+            const salesBySeller = groupBy(filteredData, 'seller', 'total');
+            // Ordenar vendedores
+            const sortedSellers = Object.entries(salesBySeller)
+                .sort(([,a], [,b]) => b - a)
+                .reduce((r, [k, v]) => ({ ...r, [k]: v }), {});
+
+            // --- 3. Atualizar Gráficos ---
+            updateLineChart(salesByMonth);
+            updateDoughnutChart(salesByProduct);
+            updateBarRegionChart(salesByRegion);
+            updateBarSellerChart(sortedSellers);
+            
+            // --- 4. Atualizar Tabela ---
+            updateTable(filteredData);
+        }
+
+        // ---------------------------------------------------------
+        // 3. CONFIGURAÇÃO CHART.JS
+        // ---------------------------------------------------------
+
+        function updateTable(data) {
+            const tbody = document.getElementById('transactionsTableBody');
+            tbody.innerHTML = '';
+
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'bg-white border-b hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">${new Date(item.date).toLocaleDateString('pt-PT')}</td>
+                    <td class="px-6 py-4">${item.region}</td>
+                    <td class="px-6 py-4">${item.seller}</td>
+                    <td class="px-6 py-4">${item.product}</td>
+                    <td class="px-6 py-4 text-right">${item.units}</td>
+                    <td class="px-6 py-4 text-right font-medium">${formatCurrency(item.total)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateLineChart(data) {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            if (chartLine) chartLine.destroy();
+
+            chartLine = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: 'Faturação Mensal (€)',
+                        data: Object.values(data),
+                        borderColor: colors.primary,
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, grid: { display: false } } }
+                }
+            });
+        }
+
+        function updateDoughnutChart(data) {
+            const ctx = document.getElementById('doughnutChart').getContext('2d');
+            if (chartDoughnut) chartDoughnut.destroy();
+
+            chartDoughnut = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        data: Object.values(data),
+                        backgroundColor: colors.palette,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { boxWidth: 10 } } }
+                }
+            });
+        }
+
+        function updateBarRegionChart(data) {
+            const ctx = document.getElementById('barChartRegion').getContext('2d');
+            if (chartBarRegion) chartBarRegion.destroy();
+
+            chartBarRegion = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: 'Vendas (€)',
+                        data: Object.values(data),
+                        backgroundColor: colors.secondary,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function updateBarSellerChart(data) {
+            const ctx = document.getElementById('barChartSellers').getContext('2d');
+            if (chartBarSeller) chartBarSeller.destroy();
+
+            chartBarSeller = new Chart(ctx, {
+                type: 'bar',
+                indexAxis: 'y', // Barra horizontal para Ranking
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: 'Total Vendido (€)',
+                        data: Object.values(data),
+                        backgroundColor: colors.accent,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // ---------------------------------------------------------
+        // 4. INICIALIZAÇÃO
+        // ---------------------------------------------------------
+        
+        // Listeners de Filtro
+        document.getElementById('regionFilter').addEventListener('change', updateDashboard);
+        document.getElementById('sellerFilter').addEventListener('change', updateDashboard);
+
+        // Inicializar
+        window.onload = updateDashboard;
+
+    </script>
+</body>
+</html>
